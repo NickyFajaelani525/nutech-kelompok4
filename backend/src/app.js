@@ -1,9 +1,8 @@
 const express = require('express');
 const cors = require('cors');
 
-// Import modul observability diaktifkan pada Tahap 3 (feature/observability):
-// const { requestLogger } = require('./middleware/logger');
-// const { metricsMiddleware, metricsHandler } = require('./metrics');
+const { requestLogger } = require('./middleware/logger');
+const { metricsMiddleware, metricsHandler } = require('./metrics');
 const healthRouter = require('./routes/health');
 const productsRouter = require('./routes/products');
 const ordersRouter = require('./routes/orders');
@@ -14,10 +13,10 @@ const app = express();
 
 app.use(cors());
 app.use(express.json());
-// app.use(metricsMiddleware);
-// app.use(requestLogger);
+app.use(metricsMiddleware);
+app.use(requestLogger);
 
-// app.get('/metrics', metricsHandler);
+app.get('/metrics', metricsHandler);
 app.use('/health', healthRouter);
 app.use('/api/products', productsRouter);
 app.use('/api/orders', ordersRouter);
