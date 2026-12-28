@@ -153,3 +153,17 @@ Salin `backend/.env.example` menjadi `backend/.env` dan sesuaikan nilainya:
 - [ ] **Logging** (`docker-compose.logging.yml`, Filebeat, Logstash, Elasticsearch, Kibana)
 - [ ] **Data Produk Tambahan** (`backend/db/seed.sql`)
 - [ ] **Teks & Informasi Toko / Tim** (`frontend/src/config/storeInfo.js`)
+
+## Kontainerisasi Frontend (Docker & Nginx)
+
+### `frontend/Dockerfile`
+Menggunakan **multi-stage build** agar image production lebih kecil dan aman:
+- **Stage `build` (`node:22-alpine`)**: memasang dependensi (`npm install --no-audit --no-fund`) lalu membangun aplikasi React + Vite (`npm run build`) ke folder `/app/dist`.
+- **Stage `runtime` (`nginxinc/nginx-unprivileged:1.27-alpine`)**: berjalan sebagai *non-root user* pada port `8080`, hanya menyalin `nginx.conf` dan artifact `/app/dist` tanpa membawa *source code* atau *build tools*.
+- **`HEALTHCHECK`**: memeriksa status layanan secara berkala ke `http://127.0.0.1:8080/` (interval `30s`, timeout `5s`, start period `10s`, retries `3`).
+
+### `frontend/nginx.conf`
+Konfigurasi Nginx untuk melayani frontend sekaligus meneruskan request ke backend:
+- Menyajikan aset statis React/SPA dari `/usr/share/nginx/html` dengan `try_files $uri $uri/ /index.html;`.
+- Meneruskan (*reverse proxy*) path `/api/`, `/health`, dan `/metrics` ke `http://backend:3000`.
+- Menambahkan proteksi dasar: `server_tokens off`, batas ukuran body `1m`, serta header keamanan `X-Content-Type-Options`, `Referrer-Policy`, dan `X-Frame-Options`.
