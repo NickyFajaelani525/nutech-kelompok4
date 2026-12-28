@@ -154,12 +154,28 @@ Salin `backend/.env.example` menjadi `backend/.env` dan sesuaikan nilainya:
 - [ ] **Data Produk Tambahan** (`backend/db/seed.sql`)
 - [ ] **Teks & Informasi Toko / Tim** (`frontend/src/config/storeInfo.js`)
 
+## Kontainerisasi Backend (Docker)
+
+### `backend/Dockerfile`
+
+Dockerfile backend digunakan untuk membangun Docker Image yang berisi aplikasi backend beserta kebutuhan untuk menjalankannya. Dengan Docker, aplikasi backend dapat dijalankan dalam container sehingga lingkungan aplikasi lebih konsisten dan memudahkan proses deployment.
+
+Fungsi utama Dockerfile backend:
+- Menentukan base image sebagai lingkungan untuk menjalankan aplikasi Node.js.
+- Mengatur direktori kerja aplikasi di dalam container.
+- Menyalin file aplikasi backend ke dalam container.
+- Menginstal dependency berdasarkan konfigurasi `package.json`.
+- Menentukan perintah untuk menjalankan aplikasi backend.
+
+Lokasi Dockerfile: `backend/Dockerfile`.
+
 ## Kontainerisasi Frontend (Docker & Nginx)
 
 ### `frontend/Dockerfile`
 Menggunakan **multi-stage build** agar image production lebih kecil dan aman:
 - **Stage `build` (`node:22-alpine`)**: memasang dependensi (`npm install --no-audit --no-fund`) lalu membangun aplikasi React + Vite (`npm run build`) ke folder `/app/dist`.
-- **Stage `runtime` (`nginxinc/nginx-unprivileged:1.27-alpine`)**: berjalan sebagai *non-root user* pada port `8080`, hanya menyalin `nginx.conf` dan artifact `/app/dist` tanpa membawa *source code* atau *build tools*.
+- **Stage `runtime` (`nginxinc/nginx-
+unprivileged:1.27-alpine`)**: berjalan sebagai *non-root user* pada port `8080`, hanya menyalin `nginx.conf` dan artifact `/app/dist` tanpa membawa *source code* atau *build tools*.
 - **`HEALTHCHECK`**: memeriksa status layanan secara berkala ke `http://127.0.0.1:8080/` (interval `30s`, timeout `5s`, start period `10s`, retries `3`).
 
 ### `frontend/nginx.conf`
