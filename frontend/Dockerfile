@@ -1,5 +1,7 @@
 FROM node:22-alpine AS build
 WORKDIR /app
+# Avoid ETXTBSY when esbuild validates its freshly installed binary on some Docker hosts.
+ENV UV_USE_IO_URING=0
 COPY package.json ./
 RUN npm install --no-audit --no-fund
 COPY index.html vite.config.js ./
