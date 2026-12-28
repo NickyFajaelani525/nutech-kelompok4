@@ -58,6 +58,9 @@ pipeline {
     }
 
     stage('Unit Test coverage (>70%)') {
+      tools {
+        nodejs 'nodejs-26'
+      }
       steps {
         dir('backend') {
           sh 'npm install --no-package-lock --no-audit --no-fund'
