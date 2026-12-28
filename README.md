@@ -110,7 +110,7 @@ Hasil build statis berada di `frontend/dist/`.
 ```powershell
 cd backend
 npm test
-npm test -- --coverage
+npm run test:coverage
 ```
 
 Test memakai mock untuk koneksi database sehingga tetap bisa berjalan tanpa PostgreSQL aktif. Laporan coverage tersimpan di `backend/coverage/lcov.info`.
