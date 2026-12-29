@@ -1,4 +1,3 @@
-const crypto = require('crypto');
 const express = require('express');
 const pool = require('../db');
 // Logger terstruktur diaktifkan pada Tahap 3 (feature/observability).
@@ -28,7 +27,9 @@ router.post('/', async (req, res) => {
     return res.status(400).json({ error: 'customer_name and product_id are required' });
   }
 
-  // CATATAN: Validasi quantity <= 0 sengaja disimpan untuk simulasi hotfix/validate-order-quantity.
+  // CATATAN: Pada versi MVP awal sengaja:
+  // 1. Belum memvalidasi quantity <= 0 (disimpan untuk hotfix/validate-order-quantity).
+  // 2. Memakai Math.random() (Weak PRNG) untuk temuan SonarQube sebelum hardening.
   try {
     const productResult = await pool.query(
       'SELECT id, name, price, stock FROM products WHERE id = $1',
@@ -42,7 +43,7 @@ router.post('/', async (req, res) => {
     const product = productResult.rows[0];
     const orderQty = Number(quantity);
     const totalPrice = Number(product.price) * orderQty;
-    const orderCode = `ORD-${crypto.randomUUID().slice(0, 8).toUpperCase()}`;
+    const orderCode = `ORD-${Math.random().toString(36).substring(2, 8).toUpperCase()}`;
 
     const insertResult = await pool.query(
       `INSERT INTO orders (order_code, customer_name, product_id, quantity, total_price, status)

@@ -14,11 +14,6 @@ backend/coverage/
 backend/.env
 frontend/.env
 *.local
-# Local Compose secrets; never commit credentials.
-/secrets/
-/ansible/inventory/hosts.ini
-/ansible/group_vars/all/vault.yml
-/ansible/.vault_pass
 
 # Local sandbox-only files (JANGAN push ke Git)
 docker-compose.dev.yml
