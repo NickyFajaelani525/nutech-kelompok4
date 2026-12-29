@@ -59,7 +59,7 @@ pipeline {
 
     stage('Unit Test coverage (>70%)') {
       tools {
-        nodejs 'nodejs-26'
+        nodejs 'nodejs-24'
       }
       steps {
         dir('backend') {
