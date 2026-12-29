@@ -4,8 +4,6 @@ module.exports = {
   testMatch: ['<rootDir>/backend/tests/**/*.test.js'],
   collectCoverageFrom: [
     'backend/src/**/*.js',
-    '!backend/src/server.js',
-    '!backend/src/db.js',
   ],
   coverageDirectory: '<rootDir>/backend/coverage',
   coverageReporters: ['text', 'lcov'],

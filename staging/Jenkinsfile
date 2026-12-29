@@ -69,7 +69,10 @@ pipeline {
       steps {
         dir('backend') {
           sh 'npm install --no-package-lock --no-audit --no-fund'
-          // Jest's configured global coverageThreshold fails this stage below 70%.
+          sh 'npm run test:coverage'
+        }
+        dir('frontend') {
+          sh 'npm ci --no-audit --no-fund'
           sh 'npm run test:coverage'
         }
       }
