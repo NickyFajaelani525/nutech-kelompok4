@@ -495,7 +495,6 @@ export default function App() {
                   alt={storeInfo.banner.mainImageAlt}
                   className="collage-img"
                   decoding="async"
-                  fetchPriority="high"
                   onError={() => setHeroMainBroken(true)}
                 />
               ) : (
@@ -748,7 +747,7 @@ export default function App() {
                 <div
                   className={`tech-stack ${techDragging ? 'is-dragging' : ''}`}
                   role="region"
-                  tabIndex={0}
+                  aria-roledescription="carousel"
                   onPointerDown={onTechPointerDown}
                   onPointerMove={onTechPointerMove}
                   onPointerUp={finishTechDrag}
@@ -835,7 +834,8 @@ export default function App() {
 
               <div
                 className={`team-carousel ${teamDragging ? 'is-dragging' : ''}`}
-                tabIndex={0}
+                role="region"
+                aria-roledescription="carousel"
                 onPointerDown={onTeamPointerDown}
                 onPointerMove={onTeamPointerMove}
                 onPointerUp={finishTeamDrag}
