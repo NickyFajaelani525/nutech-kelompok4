@@ -17,6 +17,11 @@ pipeline {
       defaultValue: 'nickyfajaelani',
       description: 'Docker Hub username'
     )
+    string(
+      name: 'SONAR_HOST_URL',
+      defaultValue: 'http://sonarqube:9000',
+      description: 'SonarQube URL reachable from sonarqube-net'
+    )
   }
 
   stages {
@@ -66,6 +71,23 @@ pipeline {
           sh 'npm install --no-package-lock --no-audit --no-fund'
           // Jest's configured global coverageThreshold fails this stage below 70%.
           sh 'npm run test:coverage'
+        }
+      }
+    }
+
+    stage('SAST SonarQube') {
+      steps {
+        withCredentials([string(credentialsId: 'sqnutech4-token', variable: 'SONAR_TOKEN')]) {
+          sh '''
+            docker run --rm \
+              --network sonarqube-net \
+              --volume jenkins_home:/var/jenkins_home \
+              --workdir "$WORKSPACE" \
+              --env SONAR_HOST_URL="$SONAR_HOST_URL" \
+              --env SONAR_TOKEN \
+              sonarsource/sonar-scanner-cli \
+              -Dsonar.scanner.metadataFilePath="$WORKSPACE/report-task.txt"
+          '''
         }
       }
     }
