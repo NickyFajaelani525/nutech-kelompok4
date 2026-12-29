@@ -9,13 +9,13 @@ pipeline {
   parameters {
     string(
       name: 'REGISTRY_HOST',
-      defaultValue: 'registry.example.com',
-      description: 'Docker registry host, for example docker.io'
+      defaultValue: 'docker.io',
+      description: 'Docker Hub registry host'
     )
     string(
       name: 'IMAGE_NAMESPACE',
-      defaultValue: 'nutech',
-      description: 'Registry namespace or Docker Hub username/organization'
+      defaultValue: 'nickyfajaelani',
+      description: 'Docker Hub username'
     )
   }
 
@@ -42,7 +42,7 @@ pipeline {
     stage('Build images backend') {
       steps {
         script {
-          env.BACKEND_IMAGE = "${params.REGISTRY_HOST}/${params.IMAGE_NAMESPACE}/backend:${env.IMAGE_TAG}"
+          env.BACKEND_IMAGE = "${params.REGISTRY_HOST}/${params.IMAGE_NAMESPACE}/nutech4-backend:${env.IMAGE_TAG}"
           sh 'docker build --pull --tag "$BACKEND_IMAGE" --file backend/Dockerfile backend'
         }
       }
@@ -51,7 +51,7 @@ pipeline {
     stage('Build images frontend') {
       steps {
         script {
-          env.FRONTEND_IMAGE = "${params.REGISTRY_HOST}/${params.IMAGE_NAMESPACE}/frontend:${env.IMAGE_TAG}"
+          env.FRONTEND_IMAGE = "${params.REGISTRY_HOST}/${params.IMAGE_NAMESPACE}/nutech4-frontend:${env.IMAGE_TAG}"
           sh 'docker build --pull --tag "$FRONTEND_IMAGE" --file frontend/Dockerfile frontend'
         }
       }
