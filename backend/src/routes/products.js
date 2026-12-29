@@ -11,10 +11,10 @@ router.get('/', async (req, res) => {
   try {
     let result;
     if (search && search.trim() !== '') {
-      // CATATAN: Sengaja menggunakan string interpolation SQL pada versi MVP awal
-      // agar terdeteksi sebagai SQL Injection oleh SonarQube sebelum hardening.
-      const query = `SELECT * FROM products WHERE name ILIKE '%${search}%' ORDER BY id ASC`;
-      result = await pool.query(query);
+      result = await pool.query(
+        'SELECT * FROM products WHERE name ILIKE $1 ORDER BY id ASC',
+        [`%${search.trim()}%`]
+      );
     } else {
       result = await pool.query('SELECT * FROM products ORDER BY id ASC');
     }
