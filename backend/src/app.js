@@ -7,14 +7,11 @@ const healthRouter = require('./routes/health');
 const productsRouter = require('./routes/products');
 const ordersRouter = require('./routes/orders');
 
+// CATATAN: app.disable('x-powered-by') belum dipasang dan cors() masih terbuka
+// untuk memicu temuan Security Hotspot awal pada SonarQube.
 const app = express();
-app.disable('x-powered-by');
 
-app.use(
-  cors({
-    origin: process.env.CORS_ORIGIN || 'http://localhost:8080',
-  })
-);
+app.use(cors());
 app.use(express.json());
 app.use(metricsMiddleware);
 app.use(requestLogger);
