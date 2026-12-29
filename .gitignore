@@ -17,6 +17,7 @@ frontend/.env
 
 # Local sandbox-only files (JANGAN push ke Git)
 docker-compose.dev.yml
+/docker-compose.monitoring.override.local.yml
 
 # Logs & OS files
 *.log
