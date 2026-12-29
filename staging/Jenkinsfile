@@ -88,7 +88,7 @@ pipeline {
           echo "Using SonarQube at ${sonarHostUrl}"
 
           // Required by waitForQualityGate to associate this scan with the build.
-          withSonarQubeEnv('SonarQube') {
+          withSonarQubeEnv('SonarQube', credentialsId: 'sqnutech4-token') {
             withEnv(["SONAR_HOST_URL=${sonarHostUrl}"]) {
               withCredentials([string(credentialsId: 'sqnutech4-token', variable: 'SONAR_TOKEN')]) {
                 sh '''
