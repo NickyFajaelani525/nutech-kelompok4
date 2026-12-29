@@ -104,7 +104,7 @@ describe('NuTech storefront', () => {
     });
     fireEvent.click(screen.getByRole('button', { name: 'Buat Pesanan Sekarang' }));
 
-    await waitFor(() => expect(screen.getByText(/Pesanan berhasil dibuat/)).toBeInTheDocument());
+    expect(await screen.findByText(/Pesanan berhasil dibuat/)).toBeInTheDocument();
     const createOrderCall = fetch.mock.calls.find(
       ([path, options]) => path === '/api/orders' && options?.method === 'POST'
     );
