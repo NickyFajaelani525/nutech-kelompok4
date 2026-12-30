@@ -1,0 +1,11 @@
+# Gabungkan dengan docker-compose.monitoring.yml untuk mengakses backend.
+services:
+  prometheus:
+    networks:
+      - app
+
+networks:
+  app:
+    external: true
+    # Sesuaikan jika aplikasi dijalankan dengan nama project Compose lain.
+    name: ${NUTECH_APP_NETWORK:-nutech-kelompok4_app}

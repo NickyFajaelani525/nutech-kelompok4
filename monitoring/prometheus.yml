@@ -1,5 +1,7 @@
 global:
   scrape_interval: 15s
+  scrape_timeout: 10s
+  evaluation_interval: 15s
 
 scrape_configs:
   # Prometheus mengambil metriknya sendiri untuk menguji proses scrape.
@@ -8,5 +10,8 @@ scrape_configs:
     static_configs:
       - targets: ["localhost:9090"]
 
-  # Backend Express menyediakan /metrics pada port default 3000.
-  # Tambahkan target setelah nama service dan jaringan aplikasi dikonfirmasi.
+  # Nginx meneruskan /metrics ke backend yang sama. Ambil satu kali saja.
+  - job_name: backend
+    metrics_path: /metrics
+    static_configs:
+      - targets: ["backend:3000"]

@@ -7,6 +7,7 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${NUTECH_PROMETHEUS_PORT:-9090}:9090"
+    # Tambahkan docker-compose.monitoring.app.yml saat aplikasi sudah berjalan.
     networks:
       - monitoring
     volumes:
