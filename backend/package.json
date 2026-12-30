@@ -7,7 +7,7 @@
     "start": "node src/server.js",
     "dev": "node --watch src/server.js",
     "test": "jest",
-    "test:coverage": "jest --coverage"
+    "test:coverage": "cd .. && jest --config backend/jest.config.js --coverage"
   },
   "dependencies": {
     "cors": "^2.8.5",

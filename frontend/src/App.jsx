@@ -130,6 +130,7 @@ export default function App() {
   const [teamDragX, setTeamDragX] = useState(0);
   const [teamDragging, setTeamDragging] = useState(false);
   const teamPointerRef = useRef({ startX: 0, moved: false, pointerId: null });
+  const teamCarouselRef = useRef(null);
 
   const totalTeam = storeInfo.team.length;
   const totalTech = storeInfo.techStack.length;
@@ -330,13 +331,21 @@ export default function App() {
     setTeamDragX(0);
   }
 
-  function handleTeamKeyDown(event) {
-    if (event.key === 'ArrowLeft') {
-      prevTeam();
-    } else if (event.key === 'ArrowRight') {
-      nextTeam();
+  useEffect(() => {
+    const el = teamCarouselRef.current;
+    if (!el) {
+      return undefined;
     }
-  }
+    const onKeyDown = (event) => {
+      if (event.key === 'ArrowLeft') {
+        setActiveTeamIndex((prev) => (prev - 1 + totalTeam) % totalTeam);
+      } else if (event.key === 'ArrowRight') {
+        setActiveTeamIndex((prev) => (prev + 1) % totalTeam);
+      }
+    };
+    el.addEventListener('keydown', onKeyDown);
+    return () => el.removeEventListener('keydown', onKeyDown);
+  }, [totalTeam]);
 
   const cartItemCount = cart.reduce((sum, item) => sum + item.quantity, 0);
   const cartTotal = cart.reduce(
@@ -495,7 +504,6 @@ export default function App() {
                   alt={storeInfo.banner.mainImageAlt}
                   className="collage-img"
                   decoding="async"
-                  fetchPriority="high"
                   onError={() => setHeroMainBroken(true)}
                 />
               ) : (
@@ -748,7 +756,7 @@ export default function App() {
                 <div
                   className={`tech-stack ${techDragging ? 'is-dragging' : ''}`}
                   role="region"
-                  tabIndex={0}
+                  aria-roledescription="carousel"
                   onPointerDown={onTechPointerDown}
                   onPointerMove={onTechPointerMove}
                   onPointerUp={finishTechDrag}
@@ -833,14 +841,14 @@ export default function App() {
                 <p className="section-sub">{storeInfo.teamSection.subtitle}</p>
               </div>
 
-              <div
+              <section
+                ref={teamCarouselRef}
                 className={`team-carousel ${teamDragging ? 'is-dragging' : ''}`}
-                tabIndex={0}
+                aria-roledescription="carousel"
                 onPointerDown={onTeamPointerDown}
                 onPointerMove={onTeamPointerMove}
                 onPointerUp={finishTeamDrag}
                 onPointerCancel={finishTeamDrag}
-                onKeyDown={handleTeamKeyDown}
                 aria-label="Kartu tim 4Cihuy melingkar yang dapat digeser"
               >
                 <button
@@ -935,7 +943,7 @@ export default function App() {
                 >
                   ›
                 </button>
-              </div>
+              </section>
 
               {/* Active Member Details Below the Circular Cards */}
               <div className="active-member-detail" key={activeMember.name}>

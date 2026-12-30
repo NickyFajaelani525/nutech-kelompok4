@@ -1,0 +1,122 @@
+pipeline {
+  agent any
+
+  options {
+    // The workspace must be cleaned before SCM checkout.
+    skipDefaultCheckout(true)
+  }
+
+  parameters {
+    string(
+      name: 'REGISTRY_HOST',
+      defaultValue: 'docker.io',
+      description: 'Docker Hub registry host'
+    )
+    string(
+      name: 'IMAGE_NAMESPACE',
+      defaultValue: 'nickyfajaelani',
+      description: 'Docker Hub username'
+    )
+    string(
+      name: 'SONAR_HOST_URL',
+      defaultValue: 'http://sonarqube:9000',
+      description: 'SonarQube URL reachable from sonarqube-net'
+    )
+  }
+
+  stages {
+    stage('Clean workspace') {
+      steps {
+        cleanWs()
+      }
+    }
+
+    stage('Checkout SCM') {
+      steps {
+        checkout scm
+        script {
+          env.IMAGE_TAG = sh(
+            script: 'git rev-parse --short=12 HEAD',
+            returnStdout: true
+          ).trim()
+          echo "Building image tag ${env.IMAGE_TAG}"
+        }
+      }
+    }
+
+    stage('Build images backend') {
+      steps {
+        script {
+          env.BACKEND_IMAGE = "${params.REGISTRY_HOST}/${params.IMAGE_NAMESPACE}/nutech4-backend:${env.IMAGE_TAG}"
+          sh 'docker build --pull --tag "$BACKEND_IMAGE" --file backend/Dockerfile backend'
+        }
+      }
+    }
+
+    stage('Build images frontend') {
+      steps {
+        script {
+          env.FRONTEND_IMAGE = "${params.REGISTRY_HOST}/${params.IMAGE_NAMESPACE}/nutech4-frontend:${env.IMAGE_TAG}"
+          sh 'docker build --pull --tag "$FRONTEND_IMAGE" --file frontend/Dockerfile frontend'
+        }
+      }
+    }
+
+    stage('Unit Test coverage (>70%)') {
+      tools {
+        nodejs 'nodejs-24'
+      }
+      steps {
+        dir('backend') {
+          sh 'npm install --no-package-lock --no-audit --no-fund'
+          sh 'npm run test:coverage'
+        }
+        dir('frontend') {
+          sh 'npm ci --no-audit --no-fund'
+          sh 'npm run test:coverage'
+        }
+      }
+    }
+
+    stage('SAST SonarQube') {
+      steps {
+        script {
+          def sonarHostUrl = params.SONAR_HOST_URL?.trim()
+          if (!sonarHostUrl) {
+            sonarHostUrl = 'http://sonarqube:9000'
+          }
+          echo "Using SonarQube at ${sonarHostUrl}"
+
+          // Required by waitForQualityGate to associate this scan with the build.
+          withSonarQubeEnv(
+            installationName: 'SonarQube',
+            credentialsId: 'sqnutech4-token'
+          ) {
+            withEnv(["SONAR_HOST_URL=${sonarHostUrl}"]) {
+              withCredentials([string(credentialsId: 'sqnutech4-token', variable: 'SONAR_TOKEN')]) {
+                sh '''
+                  docker run --rm \
+                    --network sonarqube-net \
+                    --volume jenkins_home:/var/jenkins_home \
+                    --workdir "$WORKSPACE" \
+                    --env SONAR_HOST_URL="$SONAR_HOST_URL" \
+                    --env SONAR_TOKEN \
+                    sonarsource/sonar-scanner-cli \
+                    -Dsonar.scanner.metadataFilePath="$WORKSPACE/report-task.txt"
+                '''
+              }
+            }
+          }
+        }
+      }
+    }
+
+    stage('Quality Gate') {
+      steps {
+        timeout(time: 10, unit: 'MINUTES') {
+          waitForQualityGate abortPipeline: true
+        }
+      }
+    }
+  }
+}
