@@ -7,9 +7,9 @@ services:
     restart: unless-stopped
     ports:
       - "127.0.0.1:${NUTECH_PROMETHEUS_PORT:-9090}:9090"
-    # Tambahkan docker-compose.monitoring.app.yml saat aplikasi sudah berjalan.
     networks:
       - monitoring
+      - app
     volumes:
       - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
       - prometheus-data:/prometheus
@@ -20,11 +20,14 @@ services:
       retries: 3
       start_period: 30s
 
-# Jaringan internal antarservice monitoring.
 networks:
   monitoring:
     name: nutech-monitoring
     driver: bridge
+  # Network ini dibuat oleh docker-compose.app.yml sebelum monitoring dijalankan.
+  app:
+    external: true
+    name: ${NUTECH_APP_NETWORK:-nutech-kelompok4_app}
 
 # Simpan data Prometheus di luar filesystem container.
 volumes:
