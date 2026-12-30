@@ -1,0 +1,13 @@
+# Registry repositories must match the image names pushed by Jenkins.
+registry_host: docker.io
+backend_image_repository: nickyfajaelani/nutech4-backend
+frontend_image_repository: nickyfajaelani/nutech4-frontend
+
+# Production defaults. Staging overrides these in group_vars/staging.yml.
+deploy_dir: /opt/nutech
+compose_project_name: nutech
+frontend_bind_address: 127.0.0.1
+frontend_port: 8081
+deploy_become: true
+deploy_owner: root
+deploy_group: root
