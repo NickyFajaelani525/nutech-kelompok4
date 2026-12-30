@@ -1,4 +1,4 @@
-const crypto = require('crypto');
+const crypto = require('node:crypto');
 const express = require('express');
 const pool = require('../db');
 // Logger terstruktur diaktifkan pada Tahap 3 (feature/observability).
