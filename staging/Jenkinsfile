@@ -118,5 +118,34 @@ pipeline {
         }
       }
     }
+
+    stage('Push images to registry') {
+      steps {
+        // Create a Jenkins Username with password credential and set its ID here.
+        withCredentials([usernamePassword(
+          credentialsId: 'dockerhub-credentials',
+          usernameVariable: 'REGISTRY_USERNAME',
+          passwordVariable: 'REGISTRY_PASSWORD'
+        )]) {
+          sh '''
+            set +x
+            trap 'docker logout "$REGISTRY_HOST" >/dev/null 2>&1 || true' EXIT
+            echo "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" \
+              --username "$REGISTRY_USERNAME" \
+              --password-stdin
+            docker push "$BACKEND_IMAGE"
+            docker push "$FRONTEND_IMAGE"
+          '''
+        }
+      }
+      post {
+        success {
+          echo "Push image berhasil: ${env.BACKEND_IMAGE} dan ${env.FRONTEND_IMAGE}"
+        }
+        failure {
+          echo "Push image gagal untuk tag ${env.IMAGE_TAG}. Periksa log login dan docker push di atas."
+        }
+      }
+    }
   }
 }
