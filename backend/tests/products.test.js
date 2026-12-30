@@ -40,7 +40,10 @@ describe('Products API', () => {
     expect(res.status).toBe(200);
     expect(res.body).toEqual(filtered);
     expect(pool.query).toHaveBeenCalledTimes(1);
-    expect(pool.query.mock.calls[0][0]).toContain('ILIKE');
+    expect(pool.query).toHaveBeenCalledWith(
+      'SELECT * FROM products WHERE name ILIKE $1 ORDER BY id ASC',
+      ['%Keyboard%']
+    );
   });
 
   test('GET /api/products returns 500 when database query fails', async () => {

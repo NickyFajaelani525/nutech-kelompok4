@@ -1,12 +1,11 @@
 module.exports = {
+  rootDir: '..',
   testEnvironment: 'node',
-  testMatch: ['**/tests/**/*.test.js'],
+  testMatch: ['<rootDir>/backend/tests/**/*.test.js'],
   collectCoverageFrom: [
-    'src/**/*.js',
-    '!src/server.js',
-    '!src/db.js',
+    'backend/src/**/*.js',
   ],
-  coverageDirectory: 'coverage',
+  coverageDirectory: '<rootDir>/backend/coverage',
   coverageReporters: ['text', 'lcov'],
   coverageThreshold: {
     global: {
