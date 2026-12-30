@@ -1,0 +1,20 @@
+filebeat.inputs:
+  - type: filestream
+    id: nutech-docker-logs
+    paths:
+      - /var/lib/docker/containers/*/*-json.log
+    parsers:
+      - container: ~
+
+processors:
+  - add_docker_metadata:
+      host: unix:///var/run/docker.sock
+  # Hanya kirim log dari container aplikasi NuTech
+  - drop_event:
+      when:
+        not:
+          equals:
+            container.labels.com_docker_compose_project: "${NUTECH_APP_PROJECT:nutech-kelompok4}"
+
+output.logstash:
+  hosts: ["logstash:5044"]

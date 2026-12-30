@@ -1,0 +1,101 @@
+name: nutech-logging
+
+# Stack logging: Filebeat -> Logstash -> Elasticsearch -> Kibana
+# Catatan: security Elastic dimatikan (untuk lab/staging lokal). Jangan diekspos ke publik.
+
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: 10m
+    max-file: "3"
+
+services:
+  elasticsearch:
+    image: docker.elastic.co/elasticsearch/elasticsearch:8.19.27
+    container_name: nutech-elasticsearch
+    restart: unless-stopped
+    environment:
+      discovery.type: single-node
+      xpack.security.enabled: "false"
+      ES_JAVA_OPTS: -Xms512m -Xmx512m
+    volumes:
+      - elasticsearch-data:/usr/share/elasticsearch/data
+    networks:
+      - logging
+    healthcheck:
+      test: ["CMD-SHELL", "curl -fs 'http://127.0.0.1:9200/_cluster/health?wait_for_status=yellow&timeout=3s' || exit 1"]
+      interval: 15s
+      timeout: 5s
+      retries: 10
+      start_period: 60s
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  logstash:
+    image: docker.elastic.co/logstash/logstash:8.19.27
+    container_name: nutech-logstash
+    restart: unless-stopped
+    environment:
+      LS_JAVA_OPTS: -Xms512m -Xmx512m
+      xpack.monitoring.enabled: "false"
+    volumes:
+      - ./logging/logstash/logstash.conf:/usr/share/logstash/pipeline/logstash.conf:ro
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - logging
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  kibana:
+    image: docker.elastic.co/kibana/kibana:8.19.27
+    container_name: nutech-kibana
+    restart: unless-stopped
+    environment:
+      ELASTICSEARCH_HOSTS: http://elasticsearch:9200
+    ports:
+      - "127.0.0.1:${NUTECH_KIBANA_PORT:-5601}:5601"
+    depends_on:
+      elasticsearch:
+        condition: service_healthy
+    networks:
+      - logging
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+  filebeat:
+    image: docker.elastic.co/beats/filebeat:8.19.27
+    container_name: nutech-filebeat
+    restart: unless-stopped
+    # root diperlukan untuk membaca log container milik host
+    user: root
+    command: ["filebeat", "-e", "--strict.perms=false"]
+    environment:
+      NUTECH_APP_PROJECT: ${NUTECH_APP_PROJECT:-nutech-kelompok4}
+    volumes:
+      - ./logging/filebeat/filebeat.yml:/usr/share/filebeat/filebeat.yml:ro
+      - /var/lib/docker/containers:/var/lib/docker/containers:ro
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - filebeat-data:/usr/share/filebeat/data
+    depends_on:
+      - logstash
+    networks:
+      - logging
+    security_opt:
+      - no-new-privileges:true
+    logging: *default-logging
+
+networks:
+  logging:
+    name: nutech-logging
+    driver: bridge
+
+volumes:
+  elasticsearch-data:
+    name: nutech-elasticsearch-data
+  filebeat-data:
+    name: nutech-filebeat-data
