@@ -239,5 +239,23 @@ pipeline {
         }
       }
     }
+
+    stage('Health Check Staging') {
+      steps {
+        sh '''
+          # Tunggu sebentar agar container siap, lalu test endpoint health
+          for i in {1..10}; do
+            if docker exec nutech-staging-backend-1 node -e "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" 2>/dev/null; then
+              echo "Health check staging berhasil!"
+              exit 0
+            fi
+            echo "Menunggu container siap... (percobaan ke-$i)"
+            sleep 3
+          done
+          echo "Health check gagal!"
+          exit 1
+        '''
+      }
+    }
   }
 }
