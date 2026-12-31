@@ -258,4 +258,31 @@ pipeline {
       }
     }
   }
+
+  post {
+    success {
+      githubNotify(
+        credentialsId: 'github-minisoc',
+        account: 'NickyFajaelani525',
+        repo: 'nutech-kelompok4',
+        sha: env.GIT_COMMIT,
+        context: 'jenkins/staging',
+        status: 'SUCCESS',
+        description: 'Staging pipeline passed and health check verified',
+        targetUrl: env.BUILD_URL
+      )
+    }
+    failure {
+      githubNotify(
+        credentialsId: 'github-minisoc',
+        account: 'NickyFajaelani525',
+        repo: 'nutech-kelompok4',
+        sha: env.GIT_COMMIT,
+        context: 'jenkins/staging',
+        status: 'FAILURE',
+        description: 'Staging pipeline failed',
+        targetUrl: env.BUILD_URL
+      )
+    }
+  }
 }
