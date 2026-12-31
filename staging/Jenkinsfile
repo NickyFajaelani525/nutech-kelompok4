@@ -262,7 +262,7 @@ pipeline {
   post {
     success {
       githubNotify(
-        credentialsId: 'github-minisoc',
+        credentialsId: 'github-notify-token',
         account: 'NickyFajaelani525',
         repo: 'nutech-kelompok4',
         sha: env.GIT_COMMIT,
@@ -274,7 +274,7 @@ pipeline {
     }
     failure {
       githubNotify(
-        credentialsId: 'github-minisoc',
+        credentialsId: 'github-notify-token',
         account: 'NickyFajaelani525',
         repo: 'nutech-kelompok4',
         sha: env.GIT_COMMIT,
