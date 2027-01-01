@@ -183,3 +183,19 @@ Konfigurasi Nginx untuk melayani frontend sekaligus meneruskan request ke backen
 - Menyajikan aset statis React/SPA dari `/usr/share/nginx/html` dengan `try_files $uri $uri/ /index.html;`.
 - Meneruskan (*reverse proxy*) path `/api/`, `/health`, dan `/metrics` ke `http://backend:3000`.
 - Menambahkan proteksi dasar: `server_tokens off`, batas ukuran body `1m`, serta header keamanan `X-Content-Type-Options`, `Referrer-Policy`, dan `X-Frame-Options`.
+
+
+## Logging (ELK + Filebeat)
+
+Alur: Filebeat -> Logstash -> Elasticsearch -> Kibana
+
+Jalankan aplikasi (`docker-compose.app.yml`) terlebih dahulu, lalu:
+
+```powershell
+docker compose -f docker-compose.logging.yml up -d
+docker compose -f docker-compose.logging.yml ps
+```
+
+Buka http://localhost:5601, buat Data View `nutech-logs-*`, lalu lihat log di Discover.
+
+Catatan: security Elastic dimatikan, hanya untuk lokal.
