@@ -48,6 +48,40 @@ services:
       retries: 3
       start_period: 15s
 
+  cadvisor:
+    image: ghcr.io/google/cadvisor:v0.62.0
+    container_name: nutech-cadvisor
+    restart: unless-stopped
+    ports:
+      - "127.0.0.1:${NUTECH_CADVISOR_PORT:-8085}:8080"
+    networks:
+      - monitoring
+    cgroup: host
+    command:
+      - --docker_only=true
+      # Docker dengan penyimpanan containerd memerlukan socket host ini.
+      - --containerd=/rootfs/run/containerd/containerd.sock
+      - --store_container_labels=false
+      - --housekeeping_interval=15s
+    volumes:
+      - /sys:/sys:ro
+      - /:/rootfs:ro
+      # Socket memberi akses API Docker meskipun mount bersifat read-only.
+      - type: bind
+        source: /var/run/docker.sock
+        target: /var/run/docker.sock
+        read_only: true
+        bind:
+          create_host_path: false
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD", "/usr/bin/healthcheck.sh"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
 networks:
   monitoring:
     name: nutech-monitoring
