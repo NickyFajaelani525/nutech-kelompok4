@@ -152,7 +152,7 @@ export const storeInfo = {
       initials: 'AF',
       isLead: false,
       division: 'Design',
-      role: 'Mengatur tampilan visual merek, tata letak presentasi produk, dan konsistensi gaya desain.',
+      role: 'Menyusun slide presentasi proyek, menjaga konsistensi visual, serta berkontribusi pada konfigurasi Dockerfile dan Nginx frontend.',
       avatarUrl:
         'https://lh3.googleusercontent.com/d/1j9Ne14AQo6T8xosvQqtxD14hNAfhQn9p',
     },
