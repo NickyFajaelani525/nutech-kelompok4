@@ -183,3 +183,18 @@ Konfigurasi Nginx untuk melayani frontend sekaligus meneruskan request ke backen
 - Menyajikan aset statis React/SPA dari `/usr/share/nginx/html` dengan `try_files $uri $uri/ /index.html;`.
 - Meneruskan (*reverse proxy*) path `/api/`, `/health`, dan `/metrics` ke `http://backend:3000`.
 - Menambahkan proteksi dasar: `server_tokens off`, batas ukuran body `1m`, serta header keamanan `X-Content-Type-Options`, `Referrer-Policy`, dan `X-Frame-Options`.
+
+
+
+## Dokumentasi & Langkah Demo
+
+Bagian ini dirangkum sebagai panduan singkat untuk demo dan laporan proyek **NuTech Digital (Kelompok 4G / 4Cihuy)**.
+
+### Langkah Menjalankan Aplikasi (Demo)
+1. **Backend:** Masuk ke folder `backend/`, jalankan `npm install`, atur file `.env` sesuai konfigurasi PostgreSQL, lalu jalankan server.
+2. **Frontend:** Masuk ke folder `frontend/`, jalankan `npm install`, lalu jalankan `npm run dev` untuk membuka antarmuka web.
+3. **Database:** Pastikan database PostgreSQL sudah aktif dan data awal dari `backend/db/seed.sql` sudah dimasukkan.
+
+### Catatan Dokumentasi (Munir)
+* **Pembaruan Profil Tim:** Foto profil anggota Munir di `frontend/src/config/storeInfo.js` telah diperbarui menggunakan tautan Google Drive publik.
+* **Struktur Laporan:** Dokumentasi tambahan dan diagram pendukung akan ditempatkan pada folder `docs/`.
