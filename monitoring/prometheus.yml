@@ -3,12 +3,24 @@ global:
   scrape_timeout: 10s
   evaluation_interval: 15s
 
+rule_files:
+  - alert.rules.yml
+
+alerting:
+  alertmanagers:
+    - static_configs:
+        - targets: ["alertmanager:9093"]
+
 scrape_configs:
   # Prometheus mengambil metriknya sendiri untuk menguji proses scrape.
   - job_name: prometheus
     metrics_path: /metrics
     static_configs:
       - targets: ["localhost:9090"]
+
+  - job_name: alertmanager
+    static_configs:
+      - targets: ["alertmanager:9093"]
 
   # Nginx meneruskan /metrics ke backend yang sama. Ambil satu kali saja.
   - job_name: backend

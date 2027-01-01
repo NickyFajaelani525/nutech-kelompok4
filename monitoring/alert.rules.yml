@@ -1,0 +1,54 @@
+groups:
+  - name: nutech
+    interval: 15s
+    rules:
+      - alert: ServiceDown
+        expr: up == 0
+        for: 1m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Prometheus gagal mengambil metrik {{ $labels.job }} ({{ $labels.instance }}) selama 1 menit.'
+
+      - alert: HighCPUUsage
+        expr: |
+          100 * (1 - avg by (job, instance) (
+            rate(node_cpu_seconds_total{job="node-exporter",mode="idle"}[1m])
+          )) > 80
+        for: 5m
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Pemakaian CPU host {{ $labels.instance }} di atas 80% selama 5 menit.'
+
+      - alert: HighMemoryUsage
+        expr: |
+          100 * (1 - node_memory_MemAvailable_bytes{job="node-exporter"}
+            / node_memory_MemTotal_bytes{job="node-exporter"}) > 85
+        labels:
+          severity: warning
+        annotations:
+          summary: 'Pemakaian RAM host {{ $labels.instance }} di atas 85%.'
+
+      - alert: LowDiskSpace
+        expr: |
+          100 * node_filesystem_avail_bytes{job="node-exporter",mountpoint="/"}
+            / node_filesystem_size_bytes{job="node-exporter",mountpoint="/"} < 15
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Ruang disk tersedia di / pada {{ $labels.instance }} kurang dari 15%.'
+
+      # Abaikan healthcheck otomatis. Tanpa trafik, rasio tidak memicu alert.
+      - alert: HighHTTPErrorRate
+        expr: |
+          100 * sum by (job, instance) (
+            rate(http_requests_total{job="backend",route!~"/health/?",status=~"5.."}[1m])
+          ) / sum by (job, instance) (
+            rate(http_requests_total{job="backend",route!~"/health/?"}[1m])
+          ) > 5
+        for: 2m
+        labels:
+          severity: critical
+        annotations:
+          summary: 'Lebih dari 5% respons HTTP {{ $labels.instance }} berstatus 5xx selama 2 menit.'
