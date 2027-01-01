@@ -154,7 +154,7 @@ export const storeInfo = {
       division: 'Design',
       role: 'Mengatur tampilan visual merek, tata letak presentasi produk, dan konsistensi gaya desain.',
       avatarUrl:
-        'https://tr.rbxcdn.com/30DAY-AvatarHeadshot-9A3C11044D5172166CEFC75C64ECD14E-Png/420/420/AvatarHeadshot/Png/noFilter',
+        'https://lh3.googleusercontent.com/d/1j9Ne14AQo6T8xosvQqtxD14hNAfhQn9p',
     },
     {
       name: 'Sahrul',
