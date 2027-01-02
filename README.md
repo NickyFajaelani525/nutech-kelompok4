@@ -186,6 +186,21 @@ Konfigurasi Nginx untuk melayani frontend sekaligus meneruskan request ke backen
 
 
 
+## Logging (ELK + Filebeat)
+
+Alur: Filebeat -> Logstash -> Elasticsearch -> Kibana
+
+Jalankan aplikasi (`docker-compose.app.yml`) terlebih dahulu, lalu:
+
+```powershell
+docker compose -f docker-compose.logging.yml up -d
+docker compose -f docker-compose.logging.yml ps
+```
+
+Buka http://localhost:5601, buat Data View `nutech-logs-*`, lalu lihat log di Discover.
+
+Catatan: security Elastic dimatikan, hanya untuk lokal.
+
 ## Dokumentasi & Langkah Demo
 
 Bagian ini dirangkum sebagai panduan singkat untuk demo dan laporan proyek **NuTech Digital (Kelompok 4G / 4Cihuy)**.
@@ -198,3 +213,4 @@ Bagian ini dirangkum sebagai panduan singkat untuk demo dan laporan proyek **NuT
 ### Catatan Dokumentasi (Munir)
 * **Pembaruan Profil Tim:** Foto profil anggota Munir di `frontend/src/config/storeInfo.js` telah diperbarui menggunakan tautan Google Drive publik.
 * **Struktur Laporan:** Dokumentasi tambahan dan diagram pendukung akan ditempatkan pada folder `docs/`.
+
