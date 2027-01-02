@@ -221,7 +221,7 @@ pipeline {
               printf '%s' "$ANSIBLE_VAULT_PASSWORD" > "$vault_pass_file"
 
               ansible-playbook \
-                --inventory inventory/hosts.ini.example \
+                --inventory inventory/hosts.ini \
                 --limit staging \
                 --extra-vars "image_tag=$IMAGE_TAG deploy_dir=$STAGING_DEPLOY_DIR" \
                 --vault-password-file "$vault_pass_file" \

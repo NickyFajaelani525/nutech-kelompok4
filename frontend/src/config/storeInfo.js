@@ -109,7 +109,7 @@ export const storeInfo = {
       division: 'Logging',
       role: 'Membangun alur pengumpulan dan analisis log terpusat agar performa layanan mudah ditelusuri.',
       avatarUrl:
-        'https://tr.rbxcdn.com/30DAY-AvatarHeadshot-5D3112D29FE230F31350D3346E66000E-Png/420/420/AvatarHeadshot/Png/noFilter',
+        'https://lh3.googleusercontent.com/d/1nHO-Gx69oF2i-G2rXpxvtAUub75jYX6K',
     },
     {
       name: 'Abu',
@@ -145,16 +145,16 @@ export const storeInfo = {
       division: 'Documentation',
       role: 'Merapikan catatan rilis, alur pengujian, serta memastikan setiap dokumentasi mudah dipahami.',
       avatarUrl:
-        'https://tr.rbxcdn.com/30DAY-AvatarHeadshot-4DFD3CAFBB2B81962134E5DF0E068619-Png/420/420/AvatarHeadshot/Png/noFilter',
+        'https://lh3.googleusercontent.com/d/1AjqbhJXHm03zRTmT7Ogc90pbFhpLzzDb',
     },
     {
       name: 'Affan',
       initials: 'AF',
       isLead: false,
       division: 'Design',
-      role: 'Mengatur tampilan visual merek, tata letak presentasi produk, dan konsistensi gaya desain.',
+      role: 'Menyusun slide presentasi proyek, menjaga konsistensi visual, serta berkontribusi pada konfigurasi Dockerfile dan Nginx frontend.',
       avatarUrl:
-        'https://tr.rbxcdn.com/30DAY-AvatarHeadshot-9A3C11044D5172166CEFC75C64ECD14E-Png/420/420/AvatarHeadshot/Png/noFilter',
+        'https://lh3.googleusercontent.com/d/1j9Ne14AQo6T8xosvQqtxD14hNAfhQn9p',
     },
     {
       name: 'Sahrul',

@@ -16,7 +16,6 @@ frontend/.env
 *.local
 # Local Compose secrets; never commit credentials.
 /secrets/
-/ansible/inventory/hosts.ini
 /ansible/group_vars/all/vault.yml
 /ansible/.vault_pass
 
