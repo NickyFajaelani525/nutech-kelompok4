@@ -26,6 +26,8 @@ services:
     container_name: nutech-alertmanager
     restart: unless-stopped
     command:
+      # Ketua tim: setelah kedua file secret siap, set NUTECH_ALERTMANAGER_CONFIG=alertmanager.telegram.yml
+      # di lingkungan deployment. Panduan lengkap ada di docs/monitoring/telegram.md.
       - --config.file=/etc/alertmanager/${NUTECH_ALERTMANAGER_CONFIG:-alertmanager.yml}
       - --storage.path=/alertmanager
       - --cluster.listen-address=
@@ -108,6 +110,35 @@ services:
       timeout: 5s
       retries: 3
       start_period: 30s
+
+  nginx-exporter:
+    # Binary resmi ditambah wget dari BusyBox untuk healthcheck HTTP.
+    build:
+      context: ./monitoring
+      dockerfile_inline: |
+        FROM nginx/nginx-prometheus-exporter:1.5.5 AS exporter
+        FROM busybox:1.37.0-musl
+        COPY --from=exporter /usr/bin/nginx-prometheus-exporter /usr/bin/nginx-prometheus-exporter
+        USER 1001:1001
+        ENTRYPOINT ["/usr/bin/nginx-prometheus-exporter"]
+    container_name: nutech-nginx-exporter
+    restart: unless-stopped
+    command: ["--nginx.scrape-uri=http://frontend:8082/stub_status"]
+    ports:
+      - "127.0.0.1:${NUTECH_NGINX_EXPORTER_PORT:-9113}:9113"
+    networks:
+      - monitoring
+      - app
+    read_only: true
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
+    healthcheck:
+      test: ["CMD-SHELL", "wget -qO- http://127.0.0.1:9113/metrics | grep -q '^nginx_up 1$'"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 15s
 
   grafana:
     image: docker.io/grafana/grafana:13.4.1

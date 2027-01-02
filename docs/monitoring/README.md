@@ -1,6 +1,8 @@
 # Monitoring NuTech Digital
 
-Jalankan perintah dari root repository di Linux dengan Docker Engine, Docker Compose v2 atau lebih baru, Python 3 dan curl. Gunakan hanya pada host tepercaya. Node Exporter membaca filesystem host dan cAdvisor memiliki akses ke API Docker dan containerd. Filter Prometheus membatasi seri yang disimpan, bukan akses cAdvisor ke host.
+Baru mempelajari monitoring? Ikuti [latihan dari klik katalog sampai notifikasi Telegram](alur-kerja.md) pada instalasi yang sudah berjalan.
+
+Jalankan perintah dari root repository di Linux dengan Docker Engine, Docker Compose v2.17+ dengan BuildKit, Python 3 dan curl. Gunakan hanya pada host tepercaya. Node Exporter membaca filesystem host dan cAdvisor memiliki akses ke API Docker dan containerd. Filter Prometheus membatasi seri yang disimpan, bukan akses cAdvisor ke host.
 
 ## Alur data
 
@@ -9,6 +11,7 @@ flowchart LR
   B[Express /metrics] --> P[Prometheus]
   N[Node Exporter] --> P
   C[cAdvisor] --> P
+  F[Nginx stub_status] --> E[Nginx Exporter] --> P
   P -->|PromQL| G[Grafana]
   P -->|Alert| A[Alertmanager]
   A -. opsional .-> T[Telegram]
@@ -25,7 +28,7 @@ docker ps --filter name=nutech --format 'table {{.Names}}\t{{.Status}}\t{{.Netwo
 docker network inspect nutech-kelompok4_app --format '{{range .Containers}}{{println .Name}}{{end}}'
 ```
 
-Network eksternal harus memuat service `backend` pada port internal 3000. Jika nama berbeda, set `NUTECH_APP_NETWORK` ke nama network aplikasi di terminal yang sama. Jangan gunakan network database. Target backend pada [prometheus.yml](../../monitoring/prometheus.yml) memakai DNS Docker, sehingga port frontend di laptop tidak memengaruhi scrape.
+Network eksternal harus memuat service `backend` pada port internal 3000. Jika nama berbeda, set `NUTECH_APP_NETWORK` ke nama network aplikasi di terminal yang sama. Untuk nama project Ansible di develop, pilih satu environment per stack. Gunakan `export NUTECH_APP_NETWORK=nutech-staging_app` untuk project `nutech-staging` atau `export NUTECH_APP_NETWORK=nutech_app` untuk project `nutech`. Pastikan nama aktual dengan `docker network ls`. Jangan gunakan network database. Target backend pada [prometheus.yml](../../monitoring/prometheus.yml) memakai DNS Docker, sehingga port frontend di laptop tidak memengaruhi scrape.
 
 ## 2. Siapkan secret Grafana
 
@@ -63,7 +66,7 @@ Perintah ini untuk instalasi baru. Pada instalasi lama, periksa perubahan Compos
 
 ```bash
 docker compose -f docker-compose.monitoring.yml config --quiet
-docker compose -f docker-compose.monitoring.yml up -d --wait --wait-timeout 180
+docker compose -f docker-compose.monitoring.yml up -d --build --wait --wait-timeout 180
 docker compose -f docker-compose.monitoring.yml ps
 docker exec nutech-prometheus promtool check config /etc/prometheus/prometheus.yml
 docker exec nutech-alertmanager amtool check-config /etc/alertmanager/alertmanager.yml
@@ -75,13 +78,14 @@ docker exec nutech-alertmanager amtool check-config /etc/alertmanager/alertmanag
 | Grafana | [Dashboard NuTech](http://127.0.0.1:3001/d/nutech-overview) | `NUTECH_GRAFANA_PORT` |
 | Alertmanager | [Alert aktif](http://127.0.0.1:9093) | `NUTECH_ALERTMANAGER_PORT` |
 | Node Exporter | [Metrik host](http://127.0.0.1:9100/metrics) | `NUTECH_NODE_EXPORTER_PORT` |
+| Nginx Exporter | [Metrik Nginx](http://127.0.0.1:9113/metrics) | `NUTECH_NGINX_EXPORTER_PORT` |
 | cAdvisor | [Metrik container](http://127.0.0.1:8085/metrics) | `NUTECH_CADVISOR_PORT` |
 
 Jika bentrok, pilih port kosong untuk NuTech sebelum startup, misalnya `export NUTECH_GRAFANA_PORT=13001`. Sesuaikan URL browser saja. Port internal antarlayanan tetap.
 
 ## 4. Verifikasi dashboard dan alert
 
-Login ke Grafana dengan pengguna `admin`. Pilih **Dashboards → NuTech → NuTech Digital • Monitoring**. [Dashboard](../../grafana/dashboards/nutech-dashboard.json) dimuat otomatis dan diperbarui setiap 15 detik. Ubah JSON di repository untuk menyimpan perubahan. Tujuh panel mencakup uptime backend, request per detik, persentase 4xx/5xx, CPU dan RAM per container, disk I/O host, serta latensi p50/p95/p99.
+Login ke Grafana dengan pengguna `admin`. Pilih **Dashboards → NuTech → NuTech Digital • Monitoring**. [Dashboard](../../grafana/dashboards/nutech-dashboard.json) dimuat otomatis dan diperbarui setiap 15 detik. Ubah JSON di repository untuk menyimpan perubahan. Delapan panel mencakup koneksi aktif Nginx, uptime backend, request per detik, persentase 4xx/5xx, CPU dan RAM per container, disk I/O host, serta latensi p50/p95/p99.
 
 Buka katalog beberapa kali lalu tunggu dua interval scrape. Grafik HTTP mengecualikan healthcheck. Tanpa request, latensi dapat kosong. Di **Explore → Prometheus**, uji:
 
@@ -89,7 +93,7 @@ Buka katalog beberapa kali lalu tunggu dua interval scrape. Grafik HTTP mengecua
 up
 ```
 
-Harapkan nilai 1 untuk prometheus, backend, node-exporter, cadvisor dan alertmanager. Periksa juga `/health` lewat frontend agar koneksi database teruji. Target UP hanya membuktikan scrape berhasil.
+Harapkan nilai 1 untuk prometheus, backend, node-exporter, cadvisor, nginx dan alertmanager. Periksa juga `/health` lewat frontend agar koneksi database teruji. Target UP hanya membuktikan scrape berhasil.
 
 ```promql
 count by (name) (container_memory_working_set_bytes{job="cadvisor",name=~"nutech-.*"})
@@ -101,7 +105,7 @@ Lihat [aturan](../../monitoring/alert.rules.yml) di [Prometheus Alerts](http://1
 
 | Alert | Kondisi |
 | --- | --- |
-| ServiceDown | Scrape gagal selama 1 menit |
+| ServiceDown | Scrape gagal atau nginx_up bernilai 0 selama 1 menit |
 | HighCPUUsage | CPU host >80% selama 5 menit |
 | HighMemoryUsage | RAM host >85% |
 | LowDiskSpace | Ruang tersedia pada / <15% |
@@ -126,24 +130,14 @@ Hanya setelah disetujui, gunakan Node Exporter NuTech yang sedang sehat. Pengamb
 - **Panel container kosong** — cek `container_memory_working_set_bytes` di cAdvisor, awalan nama `nutech-` dan akses socket containerd di host.
 - **Aturan belum diperbarui** — cek file di container dengan promtool. Jika file terbaru sudah terpasang dan valid, gunakan `docker kill --signal=SIGHUP nutech-prometheus` untuk reload.
 
-## Usulan integrasi Nginx (belum aktif)
+## Verifikasi Nginx
 
-Saat ini `frontend:8080/metrics` meneruskan metrik Express. Untuk statistik Nginx, tambahkan blok berikut di luar blok server utama pada [frontend/nginx.conf](../../frontend/nginx.conf) setelah koordinasi dengan pemilik frontend.
+Bangun ulang image frontend dari [Dockerfile](../../frontend/Dockerfile) dan terapkan melalui Compose aplikasi sebelum memulai exporter. Image lama yang hanya mendengarkan port 8080 belum menyediakan status internal. Endpoint `frontend:8080/metrics` tetap meneruskan metrik Express.
 
-```nginx
-server {
-    listen 8082;
-    server_name _;
+[Konfigurasi Nginx](../../frontend/nginx.conf) membuka `frontend:8082/stub_status` di jaringan aplikasi tanpa publikasi port 8082 ke host. Compose membangun image exporter dari binary resmi dan BusyBox untuk healthcheck. Prometheus mengambil metrik dari `nginx-exporter:9113`.
 
-    location = /stub_status {
-        stub_status;
-        access_log off;
-    }
-
-    location / {
-        return 404;
-    }
-}
+```bash
+curl -fsS http://127.0.0.1:9113/metrics | grep -E '^nginx_(up|connections_active) '
 ```
 
-Jangan publikasikan 8082 ke host. Setelah image frontend dibangun dan diterapkan ulang, exporter pada network aplikasi dapat membaca `http://frontend:8082/stub_status`. Target Prometheus yang direncanakan adalah `nginx-exporter:9113` di network monitoring. Verifikasi `nginx_up == 1` dan gunakan `nginx_connections_active` untuk panel kedelapan. Konfigurasi ini tidak mengubah proxy Express yang ada.
+Harapkan `nginx_up 1`. Jika `up{job="nginx"}` bernilai 1 tetapi `nginx_up` bernilai 0, periksa image frontend, jaringan aplikasi, dan respons endpoint status. Panel koneksi aktif juga menghitung koneksi idle serta permintaan exporter saat scrape.

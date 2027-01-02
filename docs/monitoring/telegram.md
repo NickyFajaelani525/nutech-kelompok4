@@ -3,6 +3,11 @@
 Secara default, alert hanya muncul di http://127.0.0.1:9093. Untuk mengaktifkan
 Telegram, jalankan langkah berikut dari root repo setelah tujuan disetujui tim.
 
+**Untuk ketua tim** — siapkan `secrets/telegram/bot_token` dan
+`secrets/telegram/chat_id` di mesin deployment. Langkah 3 membuat kedua file
+jika belum ada. Jika file sudah ada, pastikan isinya milik tim karena skrip
+melewati file lama. Biarkan path di YAML tetap seperti semula.
+
 1. Buat bot melalui [BotFather](https://t.me/BotFather) dan tambahkan ke grup
    tujuan dengan izin mengirim pesan. Untuk chat pribadi, mulai chat dengan bot.
 2. Gunakan ID numerik chat dari Telegram (`message.chat.id` pada update bot).
@@ -49,6 +54,10 @@ export NUTECH_ALERTMANAGER_CONFIG=alertmanager.telegram.yml
 docker compose -f docker-compose.monitoring.yml up -d --no-deps alertmanager
 ```
 
-Periksa pesan FIRING dan RESOLVED di chat yang disepakati. Untuk kembali
-ke mode lokal, jalankan `unset NUTECH_ALERTMANAGER_CONFIG` lalu ulangi
-perintah Compose. Jangan masukkan token atau chat ID asli ke Git.
+Periksa pesan FIRING dan RESOLVED di chat yang disepakati saat uji gangguan.
+Untuk kembali ke mode lokal, set `NUTECH_ALERTMANAGER_CONFIG=alertmanager.yml`
+di sumber konfigurasi deployment dan jalankan
+`export NUTECH_ALERTMANAGER_CONFIG=alertmanager.yml` di terminal yang sama
+sebelum mengulangi perintah Compose. Jika variabel juga diatur di `.env`,
+menghapusnya dari sesi terminal saja masih membuat Compose membaca nilai di `.env`.
+Jangan masukkan token atau chat ID asli ke Git.

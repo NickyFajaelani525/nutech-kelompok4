@@ -26,7 +26,7 @@
       "gridPos": {
         "x": 0,
         "y": 0,
-        "w": 8,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -80,9 +80,9 @@
         "uid": "nutech-prometheus"
       },
       "gridPos": {
-        "x": 8,
+        "x": 6,
         "y": 0,
-        "w": 8,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -136,9 +136,9 @@
         "uid": "nutech-prometheus"
       },
       "gridPos": {
-        "x": 16,
+        "x": 12,
         "y": 0,
-        "w": 8,
+        "w": 6,
         "h": 4
       },
       "targets": [
@@ -221,6 +221,62 @@
         "graphMode": "none",
         "orientation": "horizontal",
         "textMode": "value_and_name",
+        "justifyMode": "center"
+      }
+    },
+    {
+      "id": 8,
+      "title": "Koneksi aktif Nginx",
+      "description": "Koneksi klien aktif saat scrape, termasuk koneksi idle dan permintaan status dari exporter.",
+      "type": "stat",
+      "datasource": {
+        "type": "prometheus",
+        "uid": "nutech-prometheus"
+      },
+      "gridPos": {
+        "x": 18,
+        "y": 0,
+        "w": 6,
+        "h": 4
+      },
+      "targets": [
+        {
+          "refId": "A",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "nutech-prometheus"
+          },
+          "legendFormat": "Koneksi",
+          "expr": "nginx_connections_active{job=\"nginx\"} and on (job, instance) (nginx_up{job=\"nginx\"} == 1)",
+          "editorMode": "code",
+          "range": false,
+          "instant": true
+        }
+      ],
+      "fieldConfig": {
+        "defaults": {
+          "unit": "short",
+          "decimals": 0,
+          "min": 0,
+          "color": {
+            "mode": "fixed",
+            "fixedColor": "purple"
+          }
+        },
+        "overrides": []
+      },
+      "options": {
+        "reduceOptions": {
+          "calcs": [
+            "lastNotNull"
+          ],
+          "fields": "",
+          "values": false
+        },
+        "colorMode": "value",
+        "graphMode": "none",
+        "orientation": "horizontal",
+        "textMode": "value",
         "justifyMode": "center"
       }
     },

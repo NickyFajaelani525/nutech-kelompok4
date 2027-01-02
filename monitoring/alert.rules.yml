@@ -3,12 +3,13 @@ groups:
     interval: 15s
     rules:
       - alert: ServiceDown
-        expr: up == 0
+        # Exporter dapat merespons HTTP meskipun Nginx tidak tersedia.
+        expr: (up == 0) or on (job, instance) (nginx_up{job="nginx"} == 0)
         for: 1m
         labels:
           severity: critical
         annotations:
-          summary: 'Prometheus gagal mengambil metrik {{ $labels.job }} ({{ $labels.instance }}) selama 1 menit.'
+          summary: 'Metrik {{ $labels.job }} ({{ $labels.instance }}) tidak tersedia selama 1 menit.'
 
       - alert: HighCPUUsage
         expr: |
