@@ -109,7 +109,7 @@ export const storeInfo = {
       division: 'Logging',
       role: 'Membangun alur pengumpulan dan analisis log terpusat agar performa layanan mudah ditelusuri.',
       avatarUrl:
-        'https://tr.rbxcdn.com/30DAY-AvatarHeadshot-5D3112D29FE230F31350D3346E66000E-Png/420/420/AvatarHeadshot/Png/noFilter',
+        'https://lh3.googleusercontent.com/d/1nHO-Gx69oF2i-G2rXpxvtAUub75jYX6K',
     },
     {
       name: 'Abu',
