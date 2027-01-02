@@ -1,0 +1,11 @@
+[staging]
+# If Jenkins runs on the same machine as staging, keep this local.
+staging-local ansible_connection=local
+
+[production]
+# Replace with the cloud server address and SSH user.
+nutech-production ansible_host=REPLACE_WITH_SERVER_IP ansible_user=ubuntu
+
+[nutech:children]
+staging
+production

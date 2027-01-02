@@ -1,0 +1,9 @@
+# Keep staging in a separate Compose project, volume, and deployment directory.
+compose_project_name: nutech-staging
+deploy_dir: "{{ lookup('env', 'HOME') }}/nutech-staging"
+frontend_port: 8082
+
+# Local host deployment runs as the current host user (UID/GID 1000 here).
+deploy_become: false
+deploy_owner: "1000"
+deploy_group: "1000"

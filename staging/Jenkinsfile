@@ -22,12 +22,22 @@ pipeline {
       defaultValue: 'http://sonarqube:9000',
       description: 'SonarQube URL reachable from sonarqube-net'
     )
+    string(
+      name: 'STAGING_DEPLOY_DIR',
+      defaultValue: '/home/nick/nutech-staging',
+      description: 'Host path bind-mounted into Jenkins at the same path'
+    )
   }
 
   stages {
     stage('Clean workspace') {
       steps {
         cleanWs()
+      }
+      post {
+        failure {
+          echo 'Clean workspace gagal. Periksa izin dan kondisi workspace Jenkins.'
+        }
       }
     }
 
@@ -42,13 +52,28 @@ pipeline {
           echo "Building image tag ${env.IMAGE_TAG}"
         }
       }
+      post {
+        failure {
+          echo 'Checkout SCM gagal. Periksa konfigurasi repository, branch, dan credential SCM.'
+        }
+      }
     }
 
     stage('Build images backend') {
       steps {
         script {
           env.BACKEND_IMAGE = "${params.REGISTRY_HOST}/${params.IMAGE_NAMESPACE}/nutech4-backend:${env.IMAGE_TAG}"
-          sh 'docker build --pull --tag "$BACKEND_IMAGE" --file backend/Dockerfile backend'
+          sh '''
+            set -eu
+            docker_config=$(mktemp -d)
+            trap 'rm -rf "$docker_config"' EXIT
+            DOCKER_CONFIG="$docker_config" docker build --pull --tag "$BACKEND_IMAGE" --file backend/Dockerfile backend
+          '''
+        }
+      }
+      post {
+        failure {
+          echo "Build image backend gagal untuk tag ${env.IMAGE_TAG}. Periksa Dockerfile dan log build."
         }
       }
     }
@@ -57,7 +82,17 @@ pipeline {
       steps {
         script {
           env.FRONTEND_IMAGE = "${params.REGISTRY_HOST}/${params.IMAGE_NAMESPACE}/nutech4-frontend:${env.IMAGE_TAG}"
-          sh 'docker build --pull --tag "$FRONTEND_IMAGE" --file frontend/Dockerfile frontend'
+          sh '''
+            set -eu
+            docker_config=$(mktemp -d)
+            trap 'rm -rf "$docker_config"' EXIT
+            DOCKER_CONFIG="$docker_config" docker build --pull --tag "$FRONTEND_IMAGE" --file frontend/Dockerfile frontend
+          '''
+        }
+      }
+      post {
+        failure {
+          echo "Build image frontend gagal untuk tag ${env.IMAGE_TAG}. Periksa Dockerfile dan log build."
         }
       }
     }
@@ -74,6 +109,11 @@ pipeline {
         dir('frontend') {
           sh 'npm ci --no-audit --no-fund'
           sh 'npm run test:coverage'
+        }
+      }
+      post {
+        failure {
+          echo 'Unit test atau coverage gagal. Periksa instalasi dependency, hasil test, dan ambang coverage.'
         }
       }
     }
@@ -109,6 +149,11 @@ pipeline {
           }
         }
       }
+      post {
+        failure {
+          echo 'SAST SonarQube gagal. Periksa SONAR_HOST_URL, credential token, network sonarqube-net, dan log scanner.'
+        }
+      }
     }
 
     stage('Quality Gate') {
@@ -117,6 +162,127 @@ pipeline {
           waitForQualityGate abortPipeline: true
         }
       }
+      post {
+        failure {
+          echo 'Quality Gate gagal atau timeout. Periksa status gate di SonarQube dan webhook ke Jenkins.'
+        }
+      }
+    }
+
+    stage('Push images to registry') {
+      steps {
+        // Create a Jenkins Username with password credential and set its ID here.
+        withCredentials([usernamePassword(
+          credentialsId: 'dockerhub-credentials',
+          usernameVariable: 'REGISTRY_USERNAME',
+          passwordVariable: 'REGISTRY_PASSWORD'
+        )]) {
+          sh '''
+            set +x
+            docker_config=$(mktemp -d)
+            export DOCKER_CONFIG="$docker_config"
+            trap 'docker logout "$REGISTRY_HOST" >/dev/null 2>&1 || true; rm -rf "$docker_config"' EXIT
+            printf '%s' "$REGISTRY_PASSWORD" | docker login "$REGISTRY_HOST" \
+              --username "$REGISTRY_USERNAME" \
+              --password-stdin
+            docker push "$BACKEND_IMAGE"
+            docker push "$FRONTEND_IMAGE"
+          '''
+        }
+      }
+      post {
+        success {
+          echo "Push image berhasil: ${env.BACKEND_IMAGE} dan ${env.FRONTEND_IMAGE}"
+        }
+        failure {
+          echo "Push image gagal untuk tag ${env.IMAGE_TAG}. Periksa log login dan docker push di atas."
+        }
+      }
+    }
+
+    stage('Deploy staging') {
+      steps {
+        // Store the encrypted vault.yml as a Jenkins Secret file credential.
+        // Store its Ansible Vault password as a separate Secret text credential.
+        withCredentials([
+          file(credentialsId: 'ansible-vault-file', variable: 'ANSIBLE_VAULT_FILE'),
+          string(credentialsId: 'ansible-vault-password', variable: 'ANSIBLE_VAULT_PASSWORD')
+        ]) {
+          dir('ansible') {
+            sh '''
+              set +x
+              docker_config=$(mktemp -d)
+              export DOCKER_CONFIG="$docker_config"
+              vault_pass_file=$(mktemp)
+              trap 'rm -rf "$docker_config"; rm -f "$vault_pass_file" "$WORKSPACE/ansible/group_vars/all/vault.yml"' EXIT
+
+              cp "$ANSIBLE_VAULT_FILE" group_vars/all/vault.yml
+              chmod 600 group_vars/all/vault.yml "$vault_pass_file"
+              printf '%s' "$ANSIBLE_VAULT_PASSWORD" > "$vault_pass_file"
+
+              ansible-playbook \
+                --inventory inventory/hosts.ini.example \
+                --limit staging \
+                --extra-vars "image_tag=$IMAGE_TAG deploy_dir=$STAGING_DEPLOY_DIR" \
+                --vault-password-file "$vault_pass_file" \
+                deploy.yml
+            '''
+          }
+        }
+      }
+      post {
+        success {
+          echo "Staging berhasil di-deploy dengan image tag ${env.IMAGE_TAG}."
+        }
+        failure {
+          echo "Deploy staging gagal untuk image tag ${env.IMAGE_TAG}. Periksa output Ansible di atas."
+        }
+      }
+    }
+
+    stage('Health Check Staging') {
+      steps {
+        sh '''
+          # Tunggu sebentar agar container siap, lalu test endpoint health
+          for i in {1..10}; do
+            if docker exec nutech-staging-backend-1 node -e "fetch('http://127.0.0.1:3000/health').then(r => process.exit(r.ok ? 0 : 1)).catch(() => process.exit(1))" 2>/dev/null; then
+              echo "Health check staging berhasil!"
+              exit 0
+            fi
+            echo "Menunggu container siap... (percobaan ke-$i)"
+            sleep 3
+          done
+          echo "Health check gagal!"
+          exit 1
+        '''
+      }
+    }
+  }
+
+  post {
+    success {
+      githubNotify(
+        credentialsId: 'github-notify-token',
+        account: 'NickyFajaelani525',
+        repo: 'nutech-kelompok4',
+        sha: env.GIT_COMMIT,
+        context: 'jenkins/staging',
+        status: 'SUCCESS',
+        description: 'Staging pipeline passed and health check verified',
+        targetUrl: env.BUILD_URL
+      )
+    }
+    failure {
+      githubNotify(
+        credentialsId: 'github-notify-token',
+        account: 'NickyFajaelani525',
+        repo: 'nutech-kelompok4',
+        sha: env.GIT_COMMIT,
+        context: 'jenkins/staging',
+        status: 'FAILURE',
+        description: 'Staging pipeline failed',
+        targetUrl: env.BUILD_URL
+      )
     }
   }
 }

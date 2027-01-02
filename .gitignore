@@ -30,5 +30,6 @@ npm-debug.log*
 Thumbs.db
 
 # IDE
+.venv-ansible/
 .vscode/
 .idea/

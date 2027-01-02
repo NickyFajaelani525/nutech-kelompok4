@@ -145,7 +145,7 @@ export const storeInfo = {
       division: 'Documentation',
       role: 'Merapikan catatan rilis, alur pengujian, serta memastikan setiap dokumentasi mudah dipahami.',
       avatarUrl:
-        'https://tr.rbxcdn.com/30DAY-AvatarHeadshot-4DFD3CAFBB2B81962134E5DF0E068619-Png/420/420/AvatarHeadshot/Png/noFilter',
+        'https://lh3.googleusercontent.com/d/1AjqbhJXHm03zRTmT7Ogc90pbFhpLzzDb',
     },
     {
       name: 'Affan',

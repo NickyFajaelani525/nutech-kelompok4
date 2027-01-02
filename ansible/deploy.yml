@@ -1,0 +1,126 @@
+---
+- name: Deploy NuTech images from the registry
+  hosts: nutech
+  become: "{{ deploy_become | default(true) }}"
+  gather_facts: false
+
+  vars:
+    compose_file: "{{ deploy_dir }}/docker-compose.app.yml"
+    release_env_file: "{{ deploy_dir }}/release.env"
+
+  pre_tasks:
+    - name: Require an immutable image tag from Jenkins
+      ansible.builtin.assert:
+        that:
+          - image_tag is defined
+          - image_tag | string | length > 0
+          - image_tag != 'latest'
+          - vault_registry_username is defined
+          - vault_registry_password is defined
+          - vault_db_password is defined
+        fail_msg: >-
+          Pass image_tag (normally the Git commit SHA) and configure the
+          registry and database values in the Ansible Vault file.
+
+  tasks:
+    - name: Create deployment and SQL directories
+      ansible.builtin.file:
+        path: "{{ item }}"
+        state: directory
+        owner: "{{ deploy_owner | default('root') }}"
+        group: "{{ deploy_group | default('root') }}"
+        mode: "0755"
+      loop:
+        - "{{ deploy_dir }}"
+        - "{{ deploy_dir }}/backend"
+        - "{{ deploy_dir }}/backend/db"
+        - "{{ deploy_dir }}/secrets"
+
+    - name: Copy Compose deployment definition
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../docker-compose.app.yml"
+        dest: "{{ compose_file }}"
+        owner: "{{ deploy_owner | default('root') }}"
+        group: "{{ deploy_group | default('root') }}"
+        mode: "0644"
+
+    - name: Copy PostgreSQL bootstrap schema
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../backend/db/init.sql"
+        dest: "{{ deploy_dir }}/backend/db/init.sql"
+        owner: "{{ deploy_owner | default('root') }}"
+        group: "{{ deploy_group | default('root') }}"
+        mode: "0644"
+
+    - name: Copy PostgreSQL initial seed data
+      ansible.builtin.copy:
+        src: "{{ playbook_dir }}/../backend/db/seed.sql"
+        dest: "{{ deploy_dir }}/backend/db/seed.sql"
+        owner: "{{ deploy_owner | default('root') }}"
+        group: "{{ deploy_group | default('root') }}"
+        mode: "0644"
+
+    - name: Write Compose release variables
+      ansible.builtin.template:
+        src: templates/release.env.j2
+        dest: "{{ release_env_file }}"
+        owner: "{{ deploy_owner | default('root') }}"
+        group: "{{ deploy_group | default('root') }}"
+        mode: "0644"
+
+    - name: Write PostgreSQL password secret
+      ansible.builtin.copy:
+        content: "{{ vault_db_password }}\n"
+        dest: "{{ deploy_dir }}/secrets/db_password.txt"
+        owner: "{{ deploy_owner | default('1000') }}"
+        group: "{{ deploy_group | default('1000') }}"
+        mode: "0440"
+      no_log: true
+
+    - name: Log in to the container registry
+      ansible.builtin.command:
+        argv:
+          - docker
+          - login
+          - "{{ registry_host }}"
+          - --username
+          - "{{ vault_registry_username }}"
+          - --password-stdin
+        stdin: "{{ vault_registry_password }}"
+        stdin_add_newline: false
+      no_log: true
+      changed_when: false
+
+    - name: Pull the requested frontend and backend images
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - --project-name
+          - "{{ compose_project_name }}"
+          - --env-file
+          - "{{ release_env_file }}"
+          - --file
+          - "{{ compose_file }}"
+          - pull
+          - backend
+          - frontend
+      changed_when: false
+
+    - name: Start or update the application without building on the server
+      ansible.builtin.command:
+        argv:
+          - docker
+          - compose
+          - --project-name
+          - "{{ compose_project_name }}"
+          - --env-file
+          - "{{ release_env_file }}"
+          - --file
+          - "{{ compose_file }}"
+          - up
+          - --detach
+          - --no-build
+          - --remove-orphans
+      register: compose_up
+      changed_when: "'Started' in compose_up.stdout or 'Recreated' in compose_up.stdout or 'Created' in compose_up.stdout"
