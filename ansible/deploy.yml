@@ -34,6 +34,7 @@
         - "{{ deploy_dir }}"
         - "{{ deploy_dir }}/backend"
         - "{{ deploy_dir }}/backend/db"
+        - "{{ deploy_dir }}/nginx"
         - "{{ deploy_dir }}/secrets"
 
     - name: Copy Compose deployment definition
@@ -56,6 +57,14 @@
       ansible.builtin.copy:
         src: "{{ playbook_dir }}/../backend/db/seed.sql"
         dest: "{{ deploy_dir }}/backend/db/seed.sql"
+        owner: "{{ deploy_owner | default('root') }}"
+        group: "{{ deploy_group | default('root') }}"
+        mode: "0644"
+
+    - name: Configure the production Nginx reverse proxy
+      ansible.builtin.template:
+        src: templates/nginx-proxy.conf.j2
+        dest: "{{ deploy_dir }}/nginx/default.conf"
         owner: "{{ deploy_owner | default('root') }}"
         group: "{{ deploy_group | default('root') }}"
         mode: "0644"
@@ -107,6 +116,30 @@
           - frontend
       changed_when: false
 
+    - name: Inspect the temporary standalone production Nginx container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - container
+          - inspect
+          - docker-nginx
+      register: temporary_nginx
+      failed_when: false
+      changed_when: false
+      when: "'production' in group_names"
+
+    - name: Remove the temporary standalone production Nginx container
+      ansible.builtin.command:
+        argv:
+          - docker
+          - container
+          - rm
+          - --force
+          - docker-nginx
+      when:
+        - "'production' in group_names"
+        - temporary_nginx.rc == 0
+
     - name: Start or update the application without building on the server
       ansible.builtin.command:
         argv:
@@ -124,3 +157,5 @@
           - --remove-orphans
       register: compose_up
       changed_when: "'Started' in compose_up.stdout or 'Recreated' in compose_up.stdout or 'Created' in compose_up.stdout"
+      environment:
+        COMPOSE_PROFILES: "{{ 'production' if 'production' in group_names else '' }}"
