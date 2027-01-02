@@ -5,7 +5,6 @@ route:
   group_interval: 1m
   repeat_interval: 4h
 
-# Alert aktif terlihat di UI lokal. Tambahkan integrasi setelah tim
-# memilih kanal notifikasi, dengan kredensial dari file secret.
+# Mode lokal tanpa pengiriman. Untuk Telegram, lihat docs/monitoring/telegram.md.
 receivers:
   - name: nutech-local

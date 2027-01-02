@@ -26,7 +26,7 @@ services:
     container_name: nutech-alertmanager
     restart: unless-stopped
     command:
-      - --config.file=/etc/alertmanager/alertmanager.yml
+      - --config.file=/etc/alertmanager/${NUTECH_ALERTMANAGER_CONFIG:-alertmanager.yml}
       - --storage.path=/alertmanager
       - --cluster.listen-address=
     ports:
@@ -35,6 +35,8 @@ services:
       - monitoring
     volumes:
       - ./monitoring/alertmanager.yml:/etc/alertmanager/alertmanager.yml:ro
+      - ./monitoring/alertmanager.telegram.yml:/etc/alertmanager/alertmanager.telegram.yml:ro
+      - ./secrets/telegram:/run/secrets/telegram:ro
       - alertmanager-data:/alertmanager
     security_opt:
       - no-new-privileges:true
